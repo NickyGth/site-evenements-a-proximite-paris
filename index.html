@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Sortir à Paris</title>
-  <meta name="description" content="Les événements près de chez vous à Paris et en petite couronne : concerts, expositions, spectacles, sorties gratuites.">
+  <meta name="description" content="Les événements près de chez vous à Paris et en petite couronne, et dans un rayon de 50 km autour de Livarot en Normandie : concerts, expositions, spectacles, sorties gratuites.">
   <meta name="theme-color" content="#1d3557">
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="style.css">
@@ -12,14 +12,18 @@
 <body>
   <header class="top">
     <div class="brand">
-      <h1>Sortir à Paris</h1>
-      <p class="tagline">Ce qui se passe près de vous</p>
+      <nav class="regions" aria-label="Région">
+        <a href="#paris">Paris</a>
+        <a href="#normandie">Normandie</a>
+      </nav>
+      <h1 id="title">Sortir à Paris</h1>
+      <p class="tagline" id="tagline">Ce qui se passe près de vous</p>
     </div>
     <div class="where">
       <label for="origin">Autour de</label>
       <div class="where-row">
         <select id="origin" aria-label="Point de départ pour les distances"></select>
-        <button id="locate" type="button" class="btn-icon" title="Utiliser ma position" aria-label="Utiliser ma position">
+        <button id="locate" type="button" class="btn-icon" title="Ma position" aria-label="Utiliser ma position">
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
         </button>
       </div>
@@ -74,6 +78,10 @@
     </section>
     <section class="map-pane" aria-label="Carte">
       <div id="map"></div>
+      <div id="placing" class="placing-bar" hidden>
+        <span>Touchez la carte à l'endroit où vous êtes</span>
+        <button type="button" id="placing-cancel" class="link-btn">Annuler</button>
+      </div>
     </section>
   </main>
 
@@ -87,11 +95,11 @@
   <footer class="foot">
     <label>Source des données
       <select id="source">
-        <option value="live">Que faire à Paris ? (Paris Data, en direct)</option>
+        <option value="live">Données en direct</option>
         <option value="demo">Données de démonstration</option>
       </select>
     </label>
-    <p>Données : <a href="https://opendata.paris.fr/explore/dataset/que-faire-a-paris-/" target="_blank" rel="noopener">Que faire à Paris ?</a>, Ville de Paris, licence ODbL. Fond de carte © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">contributeurs OpenStreetMap</a>.</p>
+    <p id="credits"></p>
   </footer>
 
   <script src="vendor/leaflet/leaflet.js"></script>

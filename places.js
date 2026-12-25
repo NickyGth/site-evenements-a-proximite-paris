@@ -45,5 +45,30 @@ window.PLACES = {
     { key: "creteil", label: "Créteil", dep: "94", lat: 48.7904, lon: 2.4556 },
     { key: "charenton-le-pont", label: "Charenton-le-Pont", dep: "94", lat: 48.8222, lon: 2.4155 },
     { key: "nogent-sur-marne", label: "Nogent-sur-Marne", dep: "94", lat: 48.8372, lon: 2.4826 }
+  ],
+  // Normandie : rayon de 50 km autour de Livarot (Livarot-Pays-d'Auge).
+  normandie: [
+    { key: "livarot", label: "Livarot", lat: 49.0050, lon: 0.1497 },
+    { key: "lisieux", label: "Lisieux", lat: 49.1466, lon: 0.2266 },
+    { key: "vimoutiers", label: "Vimoutiers", lat: 48.9271, lon: 0.1966 },
+    { key: "orbec", label: "Orbec", lat: 49.0219, lon: 0.4069 },
+    { key: "saint-pierre-en-auge", label: "Saint-Pierre-en-Auge", lat: 49.0186, lon: 0.0322 },
+    { key: "mezidon", label: "Mézidon Vallée d'Auge", lat: 49.0758, lon: -0.0700 },
+    { key: "cambremer", label: "Cambremer", lat: 49.1508, lon: 0.0469 },
+    { key: "beuvron-en-auge", label: "Beuvron-en-Auge", lat: 49.1883, lon: -0.0469 },
+    { key: "pont-l-eveque", label: "Pont-l'Évêque", lat: 49.2856, lon: 0.1836 },
+    { key: "gace", label: "Gacé", lat: 48.7950, lon: 0.2958 },
+    { key: "bernay", label: "Bernay", lat: 49.0886, lon: 0.5983 },
+    { key: "falaise", label: "Falaise", lat: 48.8956, lon: -0.1939 },
+    { key: "argentan", label: "Argentan", lat: 48.7444, lon: -0.0203 },
+    { key: "caen", label: "Caen", lat: 49.1829, lon: -0.3707 },
+    { key: "herouville-saint-clair", label: "Hérouville-Saint-Clair", lat: 49.2044, lon: -0.3253 },
+    { key: "cabourg", label: "Cabourg", lat: 49.2841, lon: -0.1257 },
+    { key: "dives-sur-mer", label: "Dives-sur-Mer", lat: 49.2869, lon: -0.1015 },
+    { key: "houlgate", label: "Houlgate", lat: 49.3000, lon: -0.0800 },
+    { key: "villers-sur-mer", label: "Villers-sur-Mer", lat: 49.3222, lon: 0.0011 },
+    { key: "deauville", label: "Deauville", lat: 49.3600, lon: 0.0750 },
+    { key: "trouville-sur-mer", label: "Trouville-sur-Mer", lat: 49.3653, lon: 0.0815 },
+    { key: "honfleur", label: "Honfleur", lat: 49.4190, lon: 0.2330 }
   ]
 };
