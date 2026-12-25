@@ -165,3 +165,8 @@ dialog#detail::backdrop { background: rgba(15, 20, 35, .5); }
 .filter-grid select { width: 100%; }
 .close { float: none; display: block; margin: 8px 8px -46px auto; }
 .muted { color: var(--muted); }
+
+/* Carte sans tuiles (mode instantané) */
+#map.no-tiles { background: #dfe7ee; }
+.geo-label { color: #8a94a6; font: 600 11px/1 system-ui, sans-serif; white-space: nowrap; transform: translate(-50%, -50%); pointer-events: none; text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
+.geo-label.paris { color: #6b7587; font-size: 12px; }

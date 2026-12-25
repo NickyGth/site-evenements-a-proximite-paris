@@ -12,6 +12,10 @@
   var CACHE_KEY = "sap:cache:v2", CACHE_MIN = 30;
   var CENTER = { key: "centre", label: "Paris centre (Châtelet)", lat: 48.8589, lon: 2.3470 };
   var DAY = 86400000;
+  // Mode « instantané » (page claude.ai) : données, contours et descriptions fournis comme fichiers du site,
+  // sans appel à l'API, sans tuiles ni photos distantes, sans géolocalisation.
+  var CONFIG = window.SAP_CONFIG || {};
+  var SNAP = CONFIG.snapshot || null;
 
   var CATS = [
     { key: "music", label: "Concerts", color: "#e63946", re: /concert|musique|jazz|rock|[ée]lectro|chanson|op[ée]ra|classique|rap|gospel|chorale|orchestre|r[ée]cital|dj/ },
@@ -194,7 +198,7 @@
       priceDetail: brText(r.price_detail),
       cat: categoryOf(r.qfap_tags, r.title),
       tags: String(r.qfap_tags || "").split(";").map(function (s) { return s.trim(); }).filter(Boolean),
-      image: /^https:\/\//.test(r.cover_url || "") ? r.cover_url : "",
+      image: !SNAP && /^https:\/\//.test(r.cover_url || "") ? r.cover_url : "",
       imageAlt: r.cover_alt || "",
       url: r.url || "",
       ticket: /^https?:\/\//.test(r.access_link || "") ? r.access_link : "",
@@ -213,7 +217,26 @@
     return API + "?" + q.toString();
   }
 
+  // Lit un fichier JSON du site en affichant les octets reçus.
+  function fetchJsonProgress(url) {
+    return fetch(url).then(function (res) {
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      if (!res.body || !window.TextDecoder) return res.json();
+      var reader = res.body.getReader(), dec = new TextDecoder(), text = "", got = 0;
+      return (function pump() {
+        return reader.read().then(function (r) {
+          if (r.done) { text += dec.decode(); return JSON.parse(text); }
+          got += r.value.length;
+          text += dec.decode(r.value, { stream: true });
+          $("#count").textContent = "Chargement… " + Math.round(got / 1024) + " Ko";
+          return pump();
+        });
+      })();
+    });
+  }
+
   function fetchLive() {
+    if (SNAP) return fetchJsonProgress(SNAP.events);
     var cached = null;
     try { cached = JSON.parse(sessionStorage.getItem(CACHE_KEY)); } catch (e) { /* rien */ }
     if (cached && Date.now() - cached.t < CACHE_MIN * 60000) return Promise.resolve(cached.data);
@@ -391,11 +414,33 @@
   // ---------- Carte ----------
   var map, layer, markers = {}, meMarker = null, originMarker = null;
   function initMap() {
-    map = L.map("map", { preferCanvas: true, zoomControl: true }).setView([state.origin.lat, state.origin.lon], 13);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19, subdomains: "abc",
-      attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-    }).addTo(map);
+    map = L.map("map", { preferCanvas: true, zoomControl: true, minZoom: SNAP ? 10 : 0, maxZoom: SNAP ? 16 : 19 })
+      .setView([state.origin.lat, state.origin.lon], SNAP ? 12 : 13);
+    if (SNAP) {
+      $("#map").classList.add("no-tiles");
+      map.attributionControl.addAttribution("Contours : Ville de Paris, IGN Admin Express");
+      fetch(SNAP.geo).then(function (r) { return r.json(); }).then(function (geo) {
+        var g = L.geoJSON(geo, {
+          interactive: false,
+          style: function (f) {
+            var paris = f.properties.p;
+            return { color: paris ? "#9aa5b8" : "#c3cad6", weight: 1, fillColor: paris ? "#ffffff" : "#eef1f5", fillOpacity: 1 };
+          }
+        }).addTo(map);
+        g.bringToBack();
+        L.layerGroup(geo.features.filter(function (f) { return f.properties.n; }).map(function (f) {
+          return L.marker([f.properties.y, f.properties.x], {
+            interactive: false, keyboard: false,
+            icon: L.divIcon({ className: "geo-label" + (f.properties.p ? " paris" : ""), html: esc(f.properties.n), iconSize: null })
+          });
+        })).addTo(map);
+      }).catch(function (err) { console.warn("Contours indisponibles :", err); });
+    } else {
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19, subdomains: "abc",
+        attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+      }).addTo(map);
+    }
     layer = L.layerGroup().addTo(map);
     if ("ResizeObserver" in window) new ResizeObserver(function () { map.invalidateSize(); }).observe($("#map"));
     window.addEventListener("resize", function () { map.invalidateSize(); });
@@ -474,7 +519,7 @@
     select(id, { from: "map" });
     setTimeout(function () {
       map.invalidateSize();
-      map.setView([e.lat, e.lon], 16);
+      map.setView([e.lat, e.lon], SNAP ? 14 : 16);
       if (markers[id]) markers[id].openPopup();
     }, 60);
   }
@@ -501,7 +546,7 @@
         var keep = {};
         if (n.tagName === "A" && /^(https?:|mailto:)/i.test(n.getAttribute("href") || "")) keep.href = n.getAttribute("href");
         if (n.tagName === "IMG") {
-          if (!/^https:\/\//i.test(n.getAttribute("src") || "")) { n.parentNode.removeChild(n); return; }
+          if (SNAP || !/^https:\/\//i.test(n.getAttribute("src") || "")) { n.parentNode.removeChild(n); return; }
           keep.src = n.getAttribute("src"); keep.alt = n.getAttribute("alt") || ""; keep.loading = "lazy";
         }
         Array.prototype.slice.call(n.attributes).forEach(function (a) { n.removeAttribute(a.name); });
@@ -574,15 +619,27 @@
     dlg.scrollTop = 0;
     select(id);
     if (!e.descLoaded) loadDescription(e);
-    if (push !== false && location.hash !== "#e=" + encodeURIComponent(id)) history.pushState(null, "", "#e=" + encodeURIComponent(id));
+    if (push !== false && location.hash !== "#e-" + id && /^[\w-]+$/.test(id)) location.hash = "e-" + id;
   }
+  var shardCache = {};
   function loadDescription(e) {
     if (!/^[\w-]+$/.test(e.id)) return;
-    var q = new URLSearchParams({ select: "description", where: 'id = "' + e.id + '"', limit: "1" });
-    fetch(API.replace(/exports\/json$/, "records") + "?" + q).then(function (r) {
-      if (!r.ok) throw new Error("HTTP " + r.status);
-      return r.json();
-    }).then(function (j) {
+    var p;
+    if (SNAP) {
+      var n = (parseInt(e.id, 10) || 0) % SNAP.shards;
+      p = shardCache[n] || (shardCache[n] = fetch(SNAP.desc + n + ".json").then(function (r) {
+        if (!r.ok) { delete shardCache[n]; throw new Error("HTTP " + r.status); }
+        return r.json();
+      }));
+      p = p.then(function (all) { return { results: [{ description: all[e.id] || "" }] }; });
+    } else {
+      var q = new URLSearchParams({ select: "description", where: 'id = "' + e.id + '"', limit: "1" });
+      p = fetch(API.replace(/exports\/json$/, "records") + "?" + q).then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      });
+    }
+    p.then(function (j) {
       e.descHtml = (j.results && j.results[0] && j.results[0].description) || "";
       e.descLoaded = true;
     }).catch(function () {
@@ -597,8 +654,8 @@
     if (dlg.open) dlg.close();
   }
   function openFromHash() {
-    var m = /^#e=(.+)$/.exec(location.hash);
-    if (m) openDetail(decodeURIComponent(m[1]), false); else closeDetail();
+    var m = /^#e-([\w-]+)$/.exec(location.hash);
+    if (m) openDetail(m[1], false); else closeDetail();
   }
 
   // ---------- Position ----------
@@ -624,7 +681,7 @@
     if (o.key !== "me") store("sap:origin", o.key); else store("sap:origin", "me");
     buildOriginSelect();
     setOriginMarker();
-    if (pan && map) map.setView([o.lat, o.lon], Math.max(map.getZoom(), 13));
+    if (pan && map) map.setView([o.lat, o.lon], Math.max(map.getZoom(), SNAP ? 12 : 13));
     if (state.events.length) applyFilters();
   }
   function locate(auto) {
@@ -731,10 +788,12 @@
     var dlg = $("#detail");
     dlg.addEventListener("click", function (ev) { if (ev.target === dlg) closeDetail(); });
     dlg.addEventListener("close", function () {
-      if (/^#e=/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search);
+      if (/^#e-/.test(location.hash)) {
+        try { history.replaceState(null, "", location.pathname + location.search); } catch (err) { location.hash = ""; }
+      }
       if (lastFocus && document.body.contains(lastFocus)) lastFocus.focus();
     });
-    window.addEventListener("popstate", openFromHash);
+    window.addEventListener("hashchange", openFromHash);
 
     document.querySelectorAll(".tab").forEach(function (t) { t.addEventListener("click", function () { setView(t.dataset.view); }); });
     $("#origin").addEventListener("change", function (ev) { setOrigin(originFromKey(ev.target.value), true); });
@@ -756,13 +815,18 @@
     $("#source").value = state.source;
     var savedOrigin = load("sap:origin");
     if (savedOrigin && savedOrigin !== "me") state.origin = originFromKey(savedOrigin);
+    if (SNAP) {
+      if (savedOrigin == null) showNotice("Choisissez un arrondissement ou une commune dans « Autour de » pour voir les distances depuis chez vous.");
+      $("#source").options[0].textContent = "Que faire à Paris ? (instantané du " + SNAP.date + ")";
+    }
 
     buildCats();
     buildOriginSelect();
     bind();
     try { initMap(); setOriginMarker(); } catch (e) { console.warn("Carte indisponible :", e); }
     loadData();
-    if (savedOrigin == null || savedOrigin === "me") locate(true);
+    if (CONFIG.noGeo) $("#locate").hidden = true;
+    else if (savedOrigin == null || savedOrigin === "me") locate(true);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
