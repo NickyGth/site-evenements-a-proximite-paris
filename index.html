@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Sortir à Paris</title>
+  <meta name="description" content="Les événements près de chez vous à Paris et en petite couronne : concerts, expositions, spectacles, sorties gratuites.">
+  <meta name="theme-color" content="#1d3557">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <h1>Sortir à Paris</h1>
+      <p class="tagline">Ce qui se passe près de vous</p>
+    </div>
+    <div class="where">
+      <label for="origin">Autour de</label>
+      <div class="where-row">
+        <select id="origin" aria-label="Point de départ pour les distances"></select>
+        <button id="locate" type="button" class="btn-icon" title="Utiliser ma position" aria-label="Utiliser ma position">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <section class="filters" aria-label="Filtres">
+    <div class="cats" id="cats" role="group" aria-label="Catégories"></div>
+    <div class="filter-grid">
+      <label>Quand
+        <select id="f-date">
+          <option value="all">Toutes les dates</option>
+          <option value="today">Aujourd'hui</option>
+          <option value="weekend">Ce week-end</option>
+          <option value="week">Cette semaine</option>
+          <option value="month">Ce mois-ci</option>
+        </select>
+      </label>
+      <label>Où
+        <select id="f-area"></select>
+      </label>
+      <label>Prix
+        <select id="f-price">
+          <option value="all">Tous les prix</option>
+          <option value="free">Gratuit</option>
+          <option value="paid">Payant</option>
+        </select>
+      </label>
+      <label>Trier par
+        <select id="f-sort">
+          <option value="date">Date</option>
+          <option value="distance">Distance</option>
+        </select>
+      </label>
+    </div>
+    <div class="filter-meta">
+      <span id="count" aria-live="polite">Chargement…</span>
+      <button id="reset" type="button" class="link-btn">Réinitialiser</button>
+    </div>
+  </section>
+
+  <nav class="tabs" aria-label="Affichage">
+    <button type="button" class="tab active" data-view="list" aria-pressed="true">Liste</button>
+    <button type="button" class="tab" data-view="map" aria-pressed="false">Carte</button>
+  </nav>
+
+  <main class="layout" data-view="list">
+    <section class="list-pane" aria-label="Liste des événements">
+      <div id="notice" class="notice" hidden></div>
+      <ol id="list" class="cards"></ol>
+      <button id="more" type="button" class="btn more" hidden>Voir plus</button>
+    </section>
+    <section class="map-pane" aria-label="Carte">
+      <div id="map"></div>
+    </section>
+  </main>
+
+  <dialog id="detail" aria-labelledby="d-title">
+    <article class="detail">
+      <button type="button" class="close" id="d-close" aria-label="Fermer">×</button>
+      <div id="d-body"></div>
+    </article>
+  </dialog>
+
+  <footer class="foot">
+    <label>Source des données
+      <select id="source">
+        <option value="live">Que faire à Paris ? (Paris Data, en direct)</option>
+        <option value="demo">Données de démonstration</option>
+      </select>
+    </label>
+    <p>Données : <a href="https://opendata.paris.fr/explore/dataset/que-faire-a-paris-/" target="_blank" rel="noopener">Que faire à Paris ?</a>, Ville de Paris, licence ODbL. Fond de carte © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">contributeurs OpenStreetMap</a>.</p>
+  </footer>
+
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="places.js"></script>
+  <script src="demo-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
